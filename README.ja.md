@@ -15,6 +15,7 @@
 | プラグイン | 説明 | バージョン |
 | --- | --- | --- |
 | [Magpie Routes](plugins/magpie-routes/README.ja.md) | ローカルのリアルタイムルーティングとコンテキストを表示。 | `0.1.0` |
+| [Task Speeds & Pure-White Bubble](plugins/custom-task-speed/README.ja.md) | Codex・Antigravity のタスク出力速度、アクティブツールアイコン、リアルタイムコンテキストリングとサブエージェント名。 | `1.2.2` |
 
 ## インストール
 

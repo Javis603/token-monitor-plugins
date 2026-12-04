@@ -15,6 +15,7 @@ Community-maintained plugins for [Token Monitor](https://github.com/Javis603/tok
 | Plugin | Description | Version |
 | --- | --- | --- |
 | [Magpie Routes](plugins/magpie-routes/README.md) | Live local routing and context views. | `0.1.0` |
+| [Task Speeds & Pure-White Bubble](plugins/custom-task-speed/README.md) | Codex & Antigravity task speed stats, active-tool bubble icon, live context ring and subagent role names. | `1.2.2` |
 
 ## Installation
 

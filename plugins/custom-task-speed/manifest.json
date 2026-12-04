@@ -1,0 +1,158 @@
+{
+  "tmApi": 1,
+  "id": "custom-task-speed",
+  "name": {
+    "en": "Task Speeds & Pure-White Bubble",
+    "zh-TW": "任務速度與純白懸浮球",
+    "zh-CN": "任务速度与纯白悬浮球"
+  },
+  "version": "1.2.2",
+  "description": {
+    "en": "Task output speed panel, active-tool white bubble icon, live context ring for Codex and Antigravity, and Antigravity subagent role names.",
+    "zh-TW": "任務平均輸出速度面板、懸浮球依最近活躍工具自動切換白底單圖示（Codex / Antigravity）、即時上下文環形佔比元件，以及 Antigravity 子代理角色名稱顯示。",
+    "zh-CN": "任务平均输出速度面板、浮窗按最近活跃工具自动切换白底单图标（Codex / Antigravity）、实时上下文环形占比组件，以及 Antigravity 子代理角色名显示。"
+  },
+  "author": "Elexs126",
+  "ui": "ui.mjs",
+  "backend": "backend.cjs",
+  "css": [
+    "styles.css"
+  ],
+  "files": [
+    "LICENSE",
+    "SOURCE-NOTICE.md",
+    "CHANGELOG.md",
+    "CHANGELOG.zh-CN.md",
+    "CHANGELOG.zh-TW.md",
+    "CHANGELOG.ko.md",
+    "CHANGELOG.ja.md",
+    "CHANGELOG.pt-BR.md",
+    "README.md",
+    "README.zh-CN.md",
+    "README.zh-TW.md",
+    "README.ko.md",
+    "README.ja.md",
+    "README.pt-BR.md",
+    "ui.mjs",
+    "backend.cjs",
+    "styles.css",
+    "contextMonitor.cjs",
+    "contextBubbleUi.mjs",
+    "bubbleIcons.mjs",
+    "subagentNames.cjs",
+    "subagentNamesUi.mjs"
+  ],
+  "views": [
+    {
+      "id": "task-speed-page",
+      "title": {
+        "en": "Task speeds",
+        "zh-TW": "任務速度",
+        "zh-CN": "任务速度"
+      },
+      "surfaces": [
+        "page",
+        "home"
+      ],
+      "defaultSurfaces": [
+        "page"
+      ]
+    },
+    {
+      "id": "bubble-icon",
+      "title": {
+        "en": "Active App Icon (White)",
+        "zh-TW": "目前活躍 App 圖示（白底）",
+        "zh-CN": "当前活跃 App 图标（白底）"
+      },
+      "surfaces": [
+        "tray"
+      ]
+    },
+    {
+      "id": "bubble-context",
+      "title": {
+        "en": "Active Context Usage",
+        "zh-TW": "目前對話上下文佔比",
+        "zh-CN": "当前对话上下文占比"
+      },
+      "surfaces": [
+        "tray"
+      ]
+    },
+    {
+      "id": "bubble-codex",
+      "title": {
+        "en": "Codex Task Speed (White)",
+        "zh-TW": "Codex 任務速度（純白）",
+        "zh-CN": "Codex 任务速度（纯白）"
+      },
+      "surfaces": [
+        "tray"
+      ]
+    },
+    {
+      "id": "bubble-antigravity",
+      "title": {
+        "en": "Antigravity Task Speed (White)",
+        "zh-TW": "Antigravity 任務速度（純白）",
+        "zh-CN": "Antigravity 任务速度（纯白）"
+      },
+      "surfaces": [
+        "tray"
+      ]
+    },
+    {
+      "id": "bubble-combined",
+      "title": {
+        "en": "Codex + Antigravity Speed (White)",
+        "zh-TW": "Codex + Antigravity 雙速（純白）",
+        "zh-CN": "Codex + Antigravity 双速（纯白）"
+      },
+      "surfaces": [
+        "tray"
+      ]
+    },
+    {
+      "id": "subagent-name-decorator",
+      "title": {
+        "en": "Antigravity Subagent Names",
+        "zh-TW": "Antigravity 子代理名稱",
+        "zh-CN": "Antigravity 子代理名称"
+      },
+      "targets": [
+        "main.session.content"
+      ],
+      "mode": "decorate"
+    }
+  ],
+  "settings": {
+    "version": 1,
+    "fields": [
+      {
+        "id": "autoSwitchBubbleLayout",
+        "type": "boolean",
+        "label": {
+          "en": "Auto-switch Floating Bubble layout",
+          "zh-TW": "自動切換懸浮球版面",
+          "zh-CN": "自动切换悬浮球布局"
+        },
+        "description": {
+          "en": "Automatically switch Token Monitor's custom Floating Bubble layout between Antigravity and Codex based on recent local activity. Disabled by default so existing bubble layouts stay untouched.",
+          "zh-TW": "依最近本機活動自動在 Antigravity 與 Codex 之間切換 Token Monitor 的自訂懸浮球版面。預設關閉，避免覆蓋既有懸浮球設定。",
+          "zh-CN": "按最近本地活跃度自动在 Antigravity 与 Codex 之间切换 Token Monitor 的自定义悬浮球布局。默认关闭，避免覆盖现有悬浮球配置。"
+        },
+        "default": false
+      }
+    ]
+  },
+  "background": true,
+  "defaults": {
+    "background": false
+  },
+  "identityIcon": "data:image/png;base64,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",
+  "engines": {
+    "tokenMonitor": ">=0.81.0"
+  },
+  "homepage": "https://github.com/Javis603/token-monitor-plugins"
+}
