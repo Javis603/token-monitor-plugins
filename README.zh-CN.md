@@ -15,6 +15,7 @@
 | 插件 | 说明 | 状态 |
 | --- | --- | --- |
 | [Magpie Routes](plugins/magpie-routes/README.zh-CN.md) | 查看本机实时路由与上下文。 | `0.1.0` |
+| [AI 时钟桥](plugins/ai-clock-bridge/README.zh-CN.md) | 为配套 Windows 任务栏时钟提供本机 AI 输出估算。 | `0.1.0` |
 
 ## 安装
 

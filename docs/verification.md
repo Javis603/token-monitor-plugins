@@ -5,6 +5,7 @@
 ## 自動測試
 
 - Magpie：loopback JSON 讀取、重新導向拒絕、取消請求、trace metadata 投影、敏感正文不進入 renderer、帳號打碼及固定請求選擇。
+- AI Clock Bridge：加權速率、完整閒置、部分覆蓋、活動 lease、immutable pagination、錯誤脫敏、原子寫入及背景停止。
 - Repo：manifest source paths、imports、identity PNG及完整套件。
 - Electron fixture：真實 renderer、來源文字與 identity 圖示；主頁／Dock／Notch layouts 使用合成狀態驗證，沒有讀取個人資料。另覆蓋 Notch 縮放中掛載、關閉重開、切頁及 CSS zoom，檢查 SVG 座標、雀仔比例與連線對齊。
 

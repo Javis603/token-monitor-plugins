@@ -15,6 +15,7 @@
 | 플러그인 | 설명 | 버전 |
 | --- | --- | --- |
 | [Magpie Routes](plugins/magpie-routes/README.ko.md) | 로컬 실시간 라우팅과 컨텍스트 보기. | `0.1.0` |
+| [AI Clock Bridge](plugins/ai-clock-bridge/README.ko.md) | 호환 Windows 작업 표시줄 시계용 로컬 AI 출력 추정치입니다. | `0.1.0` |
 
 ## 설치
 

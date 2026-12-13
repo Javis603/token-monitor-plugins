@@ -15,6 +15,7 @@
 | 外掛 | 說明 | 版本 |
 | --- | --- | --- |
 | [Magpie Routes](plugins/magpie-routes/README.zh-TW.md) | 查看本機即時路由與上下文。 | `0.1.0` |
+| [AI 時鐘橋](plugins/ai-clock-bridge/README.zh-TW.md) | 為搭配的 Windows 工作列時鐘提供本機 AI 輸出估算。 | `0.1.0` |
 
 ## 安裝
 

@@ -6,8 +6,9 @@ import { packageChangelog } from './changelog.mjs';
 const host = option('--host');
 if (!host) throw Error('Usage: node scripts/build.mjs --host <Token Monitor checkout> [--local-only]');
 const local = process.argv.includes('--local-only');
+const magpie = manifest('magpie-routes');
 // Magpie Routes requires the real headerActions host contract, not a layout fallback.
-if (!fs.readFileSync(path.resolve(host, 'src/electron/renderer/pluginUi.js'), 'utf8').includes('headerActions')) {
+if (magpie && !fs.readFileSync(path.resolve(host, 'src/electron/renderer/pluginUi.js'), 'utf8').includes('headerActions')) {
   throw Error('This Token Monitor checkout does not provide headerActions required by Magpie Routes.');
 }
 const require = createRequire(import.meta.url);
