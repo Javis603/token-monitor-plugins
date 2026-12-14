@@ -1,6 +1,6 @@
 import { svg } from './graphics.mjs';
 import { FLIER } from './flier.mjs';
-import { createAgentColors, seatKey, tried, requestKey } from './model.mjs';
+import { createAgentColors, seatRow, tried, requestKey } from './model.mjs';
 
 // Magpie play/fly/pose/home, adapted to keyed Token Monitor surface nodes.
 // The original artwork, constant-distance flight, return flip, ±24° tilt,
@@ -75,7 +75,7 @@ export function wireLayer(root, sources, hub, targets, finished, agentHue=create
     pose(play, ms ? 0 : 1); kick();
   }
   function outbound(play, route, fromHub) {
-    play.seat = seatKey(tried(route, route.tries[play.index])); play.fromHub = fromHub;
+    play.seat = seatRow(route, tried(route, route.tries[play.index])); play.fromHub = fromHub;
     play.dot.classList.remove('back', 'err'); start(play, 'outbound', fromHub ? 900 : 1400);
   }
   function advance(play) {

@@ -26,7 +26,7 @@ app.whenReady().then(async () => {
   });
   const renderer = name => pathToFileURL(path.join(host, 'src/electron/renderer', name)).href;
   const html = path.join(scratch, 'ui.html');
-  fs.writeFileSync(html, `<!doctype html><html lang="zh-TW" data-reduce-motion="on"><meta charset="utf-8"><link rel="stylesheet" href="${renderer('styles.css')}"><link rel="stylesheet" href="${renderer('pluginViews.css')}"><style>body{display:block;height:auto;width:auto;margin:0;padding:20px;background:rgb(var(--panel-rgb));overflow:auto}.settings-panel{max-height:none}.host-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}h1{font-size:17px}.surface{position:relative;min-width:0}.hidden{display:none!important}</style><header class="host-header"><h1 id="title">社群外掛 · 本機候選</h1><div id="header-actions"></div></header><div id="settings" class="settings-panel"></div><main id="surface" class="surface"></main>${['pluginUi.js','pluginViews.js','selectControl.js','i18n.js','pluginSettings.js'].map(name => `<script src="${renderer(name)}"></script>`).join('')}</html>`);
+  fs.writeFileSync(html, `<!doctype html><html lang="zh-TW" data-reduce-motion="on"><meta charset="utf-8"><link rel="stylesheet" href="${renderer('styles.css')}"><link rel="stylesheet" href="${renderer('pluginViews.css')}"><style>body{display:block;height:auto;width:auto;margin:0;padding:20px;background:rgb(var(--panel-rgb));overflow:auto}.settings-panel{max-height:none}.host-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}h1{font-size:17px}.surface{position:relative;min-width:0}.hidden{display:none!important}</style><header class="host-header"><h1 id="title">社群外掛 · 本機候選</h1><div id="header-actions"></div></header><div id="settings" class="settings-panel"></div><main id="surface" class="surface"></main>${['actionMenu.js','pluginUi.js','pluginViews.js','selectControl.js','i18n.js','pluginSettings.js'].map(name => `<script src="${renderer(name)}"></script>`).join('')}</html>`);
   const win = new BrowserWindow({ show: false, width: 900, height: 900, webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false, backgroundThrottling: false } });
   const errors = [];
   win.webContents.on('console-message', event => {
@@ -131,7 +131,7 @@ app.whenReady().then(async () => {
     direct.id=10;direct.agent='t3code';direct.provider='codex';direct.model='codex/codex-auto-review';
     direct.order=direct.order.map((w,i)=>({...w,kind:'account',name:'Codex',who:w.name,plan:i?'plus':'Pro Lite',model:'codex-auto-review',routing:'',known:true,usedPercent:i?100:54}));
     direct.tries=[{id:direct.order[0].id,model:'codex-auto-review',done:false}];
-    direct.bytes=63400;direct.contentAt=Date.now()-1000;direct.estTok=1000;
+    direct.bytes=63400;direct.contentAt=Date.now()-1000;direct.estTok=1000;direct.liveMs=4000;
     const auto=structuredClone(direct);auto.id=11;auto.model='group/smart-split';auto.provider='group';
     auto.group={id:'smart-split',name:'Auto',routing:'order',members:['codex/gpt-6.1-sol','commandcode/deepseek/deepseek-v4.1-flash']};
     auto.order=auto.order.map(w=>({...w,model:'gpt-6.1-sol'}));
@@ -143,6 +143,9 @@ app.whenReady().then(async () => {
     check('stage-heading-count-is-focused-route-only',root.querySelector('.rr-what').textContent.includes('2'));
     check('stage-account-detail-shares-the-name-line-when-wide',(()=>{const seats=[...root.querySelectorAll('.rr-seat')].filter(n=>n.querySelector('.rr-seat-note').getBoundingClientRect().width>0);return seats.length>0&&seats.every(n=>{const a=n.querySelector('.rr-seat-name').getBoundingClientRect(),b=n.querySelector('.rr-seat-note').getBoundingClientRect();return b.top<a.bottom&&b.left>=a.right-1;});})());
     check('stage-shows-safe-live-counters',root.textContent.includes('61.9 KiB'));
+    const progress=root.querySelector('.rr-seat-progress');
+    check('stage-shows-live-speed-below-allowance',progress.textContent.includes('≈ 250 token/秒')&&progress.getBoundingClientRect().top>=progress.parentElement.querySelector('.rr-bar').getBoundingClientRect().bottom);
+    check('stage-keeps-other-requests-counters-separate',[...root.querySelectorAll('.rr-seat-progress')].filter(n=>n.textContent.includes('KiB')).length===1);
     check('stage-chinese-statuses-are-translated',[...root.querySelectorAll('.rr-seat-note')].every(n=>!/answering|used|ago|available/.test(n.textContent)));
     check('stage-model-name-not-truncated',root.querySelectorAll('.rr-seat-name code')[4].scrollWidth<=root.querySelectorAll('.rr-seat-name code')[4].clientWidth+1);
     const heading=root.querySelector('.rr-branch-toggle');
@@ -210,8 +213,10 @@ app.whenReady().then(async () => {
     pushMagpie({...structuredClone(sparkRestore),routes});
     const headings=[...root.querySelectorAll('.rr-seats > .rr-branch')],a=headings.find(n=>n.querySelector('strong').textContent==='Team A'),b=headings.find(n=>n.querySelector('strong').textContent==='Team B');
     const names=branch=>[...root.querySelectorAll('.rr-seats > .rr-seat')].filter(n=>n.dataset.parent===branch.dataset.node).map(n=>n.querySelector('.rr-seat-name strong').textContent);
-    check('shared-seat-stays-under-first-routing-group',names(a).join(',')==='X,Y'&&names(b).join(',')==='Z');
-    check('shared-seat-displays-latest-account-metadata',root.querySelector('.rr-seat .rr-bar i').style.width==='73%');
+    check('shared-seat-under-both-routing-groups',names(a).join(',')==='X,Y'&&names(b).join(',')==='X,Z');
+    const shared=[...root.querySelectorAll('.rr-seat')].filter(row=>row.querySelector('.rr-seat-name strong').textContent==='X');
+    check('shared-seat-has-independent-metadata',shared.map(row=>row.querySelector('.rr-bar i').style.width).join(',')==='20%,73%');
+    check('shared-seat-has-independent-flight-targets',shared[0].dataset.seat!==shared[1].dataset.seat);
   })()`);
   await win.webContents.executeJavaScript(`(async()=>{
     const root=document.getElementById('surface'),template=structuredClone(sparkRestore.routes[0]),now=Date.now();

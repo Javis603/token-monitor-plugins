@@ -4,18 +4,42 @@ import {agentName,routeStatus,routeSucceeded,tried,requestKey} from './model.mjs
 import {hitPct,fmtCost,countFormat} from './formats.mjs';
 import {took} from './timing.mjs';
 
-// Magpie client.js decodeOf/floorOf/promptOf/requestMetrics, 9c39edb9 (MIT).
+// Magpie Routing v0.1.6462 (MIT); the trace, list and narrative share timing.
+export const noShare=x=>!!x.text||x.used==null||x.balance!=null;
+export const quotaText=x=>{
+    if(x.unlimited)return t('Unlimited');
+    if(x.balance!=null)return t('{n} left',{n:(countFormat.format(x.balance)+' '+t(x.unit||'')).trim()});
+    if(x.text&&x.used>=100)return t('In use');
+    if(noShare(x))return t(x.display||'No allowance reported');
+    const n=Math.max(0,Math.min(100,x.used));
+    const pctText=t('{n} used',{n:(Number.isInteger(n)?n:n.toFixed(1))+'%'});
+    return x.limit>0?countFormat.format(x.amount||0)+' / '+countFormat.format(x.limit)+' '+t(x.unit||'')+' · '+pctText:pctText;
+  };
+export const shortWindow=name=>{const m=/^(\d+)\s*(minute|hour|day|week|month)s?$/i.exec(name||'');return m?m[1]+{minute:'m',hour:'h',day:'d',week:'w',month:'mo'}[m[2].toLowerCase()]:t(name);};
 const short=n=>n>=1e6?(n/1e6).toFixed(1)+'M':n>=1e3?(n/1e3).toFixed(1)+'k':String(Math.round(n));
 const reasoningOf=r=>r.reasoning??(r.usage?.at(-1)?.reasoning||0);
-export function decodeOf(r) {
-  if(r.reasoningHidden&&!(r.firstText>0))return null;
-  const think=reasoningOf(r),visible=think>0&&!(r.firstText>0)&&r.firstReasoning>=r.ttft&&r.flow>0&&think<=r.out;
-  const n=think>0&&!visible?r.out-think:r.out,from=visible?r.firstReasoning:think>0?r.firstText:r.ttft,w=r.ms-from;
-  if(!(n>0&&r.ttft>0&&from>0&&w>=100&&n*1000<=10000*w))return null;
-  if(r.flow>0&&r.flow*4<w)return null;
-  if(w<1000&&from>4*w)return null;
-  if(think>0&&r.firstText>0&&n*(r.firstText-r.ttft)>20*think*w)return null;
+export function decodeOf(r, ms=r.ms, ttft=r.ttft, firstText=r.firstText, flow=r.flow,
+  firstReasoning=r.firstReasoning, reasoningHidden=r.reasoningHidden) {
+  if (!(ttft>0) || (reasoningHidden && !(firstText>0) && !(firstReasoning>0))) return null;
+  const think=Math.max(0,reasoningOf(r)), tail=ms-(think && firstText>0 ? firstText : ttft);
+  let n=r.out, start=ttft;
+  // Visible reasoning is part of the stream. Without its timestamp only
+  // count the answer after firstText; never infer a burst from the tail.
+  if (think && !(firstReasoning>0)) {
+    if (!(firstText>0)) return null;
+    n-=think; start=firstText;
+  } else if (think>n) return null;
+  else if (firstReasoning>0 && firstReasoning<ttft) start=firstReasoning;
+  const w=ms-start;
+  if (!(n>0 && w>=100 && n*1000<=10000*w)) return null;
+  if (flow>0 && flow*4<tail) return null;
+  if (w<1000 && start>4*w) return null;
+  if (think && firstText>0 && (r.out-think)*(firstText-ttft)>20*think*tail) return null;
   return {n,w};
+}
+export function liveSpeed(r) {
+  if (r.done || !(r.estTok>0 && r.liveMs>=2000) || r.estTok*1000>10000*r.liveMs) return '';
+  return '≈ '+t('{n} tok/s',{n:Math.round(r.estTok*1000/r.liveMs)});
 }
 function floorOf(r){
   const out=r.out||0,ms=r.ms||0,ttft=r.ttft||0,think=reasoningOf(r),n=out-think,w=ms-ttft;
@@ -67,11 +91,29 @@ export function sessionSummaries(rows){
   });
 }
 export function cardMatch(w,cards){
+  // Local cards may omit kind. Key labels are case-sensitive, unlike emails.
+  const local=cards.filter(q=>!q.from);
+  if(w.kind==='key'||w.kind==='provider'){
+    const mine=local.filter(q=>!q.kind && q.provider===w.provider && (q.windows?.length || q.error));
+    const same=mine.filter(q=>(q.user||'')===(w.who||''));
+    return same.length===1 ? same[0] : mine.length===1&&!mine[0].user ? mine[0] : null;
+  }
   if(w.kind!=='account')return null;
-  const mine=cards.filter(q=>!q.from&&q.kind==='subscription'&&(q.provider===w.agent||q.provider===w.provider));
-  return mine.find(q=>(q.user||'').trim().toLowerCase()===(w.who||'').trim().toLowerCase())||(mine.length===1&&!mine[0].user?mine[0]:null);
+  const mine=local.filter(q=>(!q.kind||q.kind==='subscription') && (q.provider===w.agent||q.provider===w.provider));
+  const normalized=s=>(s||'').trim().toLowerCase();
+  const same=mine.filter(q=>normalized(q.user)===normalized(w.who));
+  const match=same.length>1 && w.plan ? same.filter(q=>normalized(q.plan)===normalized(w.plan)) : same;
+  return match.length===1 ? match[0] : mine.length===1&&!mine[0].user ? mine[0] : null;
 }
 export function cardFor(w,cards){const q=cardMatch(w,cards);return q&&!q.error?q:null;}
+// Model filters apply to the stage only. The Accounts list shows all windows.
+export function seatCard(w,cards) {
+  const card=cardFor(w,cards), model=(w.model||'').toLowerCase();
+  const includes=names=>names?.some(name=>name.toLowerCase()===model);
+  if(!card || !model || !includes(card.models))return card;
+  const windows=card.windows.filter(win=>!win.forModels || includes(win.forModels));
+  return windows.length===card.windows.length ? card : windows.length ? {...card,windows} : null;
+}
 export function foldQuota(candidates,cards){
   if(candidates.length<2||candidates.some(w=>w.free))return null;
   const readings=candidates.map(w=>cardFor(w,cards));

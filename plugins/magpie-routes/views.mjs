@@ -1,11 +1,11 @@
 import {l, locale, errorText} from './i18n.mjs';
 import { el, svg, brand, button, paths } from './graphics.mjs';
 import { wireLayer } from './flight.mjs';
-import { agentName, createAgentColors, routeStatus, candidateState, affinityText, stagedRoutes, stageSeats, stageTree, seatKey, requestKey } from './model.mjs';
-import { accountName, maskText, routeOutcome, routingDescription, seatNote, sourceModeName } from './story.mjs';
+import { agentName, createAgentColors, routeStatus, candidateState, affinityText, stagedRoutes, stageSeats, stageTree, seatRow, requestKey } from './model.mjs';
+import { accountName, maskText, routeOutcome, routingDescription, seatDetails, sourceModeName } from './story.mjs';
 import {createStory} from './story-view.mjs';
 import {createContextView} from './context.mjs';
-import {sessionSummaries,cardFor,foldQuota} from './requests.mjs';
+import {sessionSummaries,seatCard,foldQuota,quotaText} from './requests.mjs';
 import {createRequests} from './request-list.mjs';
 import {fmtN} from './formats.mjs';
 const compactNumber = fmtN;
@@ -94,16 +94,24 @@ function routeStage(ctx,small = false) {
       row.dataset.live=String(staged.some(route=>route.agent===id&&!route.done));
       if(sources.children[index]!==row)sources.insertBefore(row,sources.children[index]||null);
     });
+    // Resolve membership once per frame instead of comparing every
+    // account with every route's full list for every progress update.
+    const routesBySeat=new Map();
+    for(const r of staged)for(const c of [...r.order,...(r.left||[])]){
+      const key=seatRow(r,c);
+      if(!routesBySeat.has(key))routesBySeat.set(key,new Set());
+      routesBySeat.get(key).add(r);
+    }
     entries.forEach(({key,candidate,route},index)=>{
       let row = seatRows.get(key);
       if(!row){
         row=el('li','rr-seat');row.dataset.seat=key;
         const body=el('div','rr-seat-body'),head=el('div','rr-seat-name');
         head.append(brand(ctx,candidate.provider,candidate.icon),el('strong'),el('span','rr-plan'),el('code','rr-model'));
-        const bar=el('span','rr-bar');bar.append(el('i'));body.append(head,el('span','rr-seat-note'),bar);
+        const bar=el('span','rr-bar');bar.append(el('i'));body.append(head,el('span','rr-seat-note'),bar,el('span','rr-seat-progress'));
         row.append(el('span','rr-seat-dot'),body);seatRows.set(key,row);
       }
-      const states=staged.filter(r=>[...r.order,...(r.left||[])].some(c=>seatKey(c)===key)).map(r=>({route:r,state:candidateState(candidate,r,next.data.lifted,next.clock)}));
+      const states=[...routesBySeat.get(key)].map(r=>({route:r,state:candidateState(candidate,r,next.data.lifted,next.clock)}));
       const active=states.find(s=>s.state.tone==='working')||states.filter(s=>s.state.selected).at(-1)||{route,state:candidateState(candidate,route,next.data.lifted,next.clock)};
       const state=active.state;
       row.dataset.selected=String(Boolean(state.selected));row.dataset.tone=state.tone;row.style.setProperty('--rr-agent',agentHue(active.route.agent));
@@ -112,13 +120,18 @@ function routeStage(ctx,small = false) {
       head.children[1].replaceChildren(next.masked&&candidate.who?el('span','rr-pii',candidate.who):shown);head.children[1].title=next.masked?'':shown;
       head.children[2].textContent=candidate.plan;head.children[2].hidden=small||!candidate.plan;
       head.children[3].textContent=candidate.model+(candidate.fixed?':'+candidate.fixed:'');head.children[3].title=head.children[3].textContent;
-      const note=small?state.label:seatNote(candidate,active.route,state,next.route?.id);
+      const detail=small?{note:state.label,progress:''}:seatDetails(candidate,active.route,state,next.route?.id,agents.length>1);
+      const note=grouped?detail.note:detail.progress||detail.note;
       body.children[1].textContent=note;body.children[1].title=note;
+      body.children[3].hidden=!grouped||!detail.progress;
+      body.children[3].textContent=grouped?detail.progress:'';
       row.classList.toggle('rr-quiet',Boolean(state.tone==='working'&&active.route.contentAt&&Date.now()-active.route.contentAt>=15000));
-      body.children[2].hidden=!candidate.known||candidate.free||candidate.balance!=null;body.children[2].children[0].style.width=`${Math.max(0,Math.min(100,candidate.usedPercent))}%`;
-      body.children[2].title=l("路由當時已用 {p0}%",{p0:(Math.round(candidate.usedPercent))});
-      const card=!next.historyDay?cardFor(candidate,next.cards||[]):null;
-      row.title=card?card.windows.map(w=>l(w.name)+' '+(w.balance!=null?w.balance+' '+l(w.unit||''):Math.round(w.used)+'%')+(w.resetsAt?' · '+new Date(w.resetsAt).toLocaleString(locale()):'')).join('\n'):'';
+      const used=candidate.usedPercent??candidate.used, bar=body.children[2];
+      bar.hidden=!candidate.known||candidate.free||candidate.balance!=null||!Number.isFinite(used);
+      bar.children[0].style.width=`${Math.max(0,Math.min(100,Number.isFinite(used)?used:0))}%`;
+      bar.title=bar.hidden?'':l("路由當時已用 {p0}%",{p0:Math.round(used)});
+      const card=!next.historyDay?seatCard(candidate,next.cards||[]):null;
+      row.title=card?card.windows.map(w=>l(w.name)+' '+quotaText(w)+(w.resetsAt?' · '+new Date(w.resetsAt).toLocaleString(locale()):'')).join('\n'):'';
 
     });
     const visible = new Set();
@@ -165,7 +178,7 @@ function routeStage(ctx,small = false) {
           const summary=el('span','rr-branch-summary');
           const quota=!next.historyDay&&item.poolKind==='account'?foldQuota(item.seats.map(e=>e.candidate),next.cards||[]):null;
           if(quota){summary.append(quota.text,' · ');summary.title=quota.tip;}
-          if(active)summary.append(active.querySelector('.rr-seat-name strong').cloneNode(true),': ',active.querySelector('.rr-seat-note').textContent,' · ');
+          if(active)summary.append(active.querySelector('.rr-seat-name strong').cloneNode(true),': ',active.querySelector('.rr-seat-progress').textContent||active.querySelector('.rr-seat-note').textContent,' · ');
           summary.append(l('{n} available',{n:available}));
           if(available<states.length)summary.append(' · ',l('{n} resting',{n:states.length-available}));
           toggle.append(summary);

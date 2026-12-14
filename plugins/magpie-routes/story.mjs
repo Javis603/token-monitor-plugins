@@ -27,10 +27,14 @@ export function maskText(text, route) {
   return out;
 }
 function accountNames(route){return [...(route?.order||[]).map(w=>w.who),...(route?.tries||[]).map(tr=>tr.reset?.who),...(route?.affinity?.main?.who?[route.affinity.main.who]:[])];}
+function weighed(w){
+  const used=w.usedPercent??w.used;
+  return {...w,used:Number.isFinite(used)?used:0,known:w.known&&(Number.isFinite(used)||Number.isFinite(w.balance))};
+}
 function official(route,masked){
  const names=accountNames(route),display=name=>name&&masked?marked(name,names.indexOf(name)):name;
  // usedPercent is the normalized DTO name; upstream wording consumes used.
- const r={...route,order:route.order.map(w=>({...w,used:w.usedPercent})),left:(route.left||[]).map(w=>({...w,used:w.usedPercent}))};
+ const r={...route,order:route.order.map(weighed),left:(route.left||[]).map(weighed)};
  return sourceWords(r,display,()=>route.replayAt??Date.now());
 }
 export function storyItems(route,masked){return route?official(route,masked).items().filter(([text])=>text):[];}
@@ -39,5 +43,11 @@ export function routeOutcome(route,masked){return route?official(route,masked).o
 export function routingDescription(mode,isGroup=false){return sourceWords(null,name=>name).description(mode,isGroup);}
 export function restNote(rest,from){const words=sourceWords(null,name=>name);return words.failure(rest.why||rest.kind)+' · '+words.rest(rest,from);}
 
-export function seatNote(candidate,route,state,currentId){return official(route,false).stageNote({...candidate,used:candidate.usedPercent},state,currentId);}
+export function seatDetails(candidate,route,state,currentId,manyAgents=false){
+  return official(route,false).stageNote(weighed(candidate),state,currentId,manyAgents);
+}
+export function seatNote(...args){
+  const {note,progress}=seatDetails(...args);
+  return [progress,note].filter(Boolean).join(' · ');
+}
 export const sourceModeName = mode => sourceWords(null,name=>name).modeName(mode);

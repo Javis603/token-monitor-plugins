@@ -211,7 +211,7 @@ test('stage follows upstream member order, latest account sets and nested fold d
   const a=make('a','z-provider','first'),b=make('b','a-provider','second');
   const group={id:'g',name:'Auto',members:['z-provider/first','a-provider/second'],subs:[{id:'nested',name:'Nested',routing:'order'}]};
   const route={id:1,group,provider:'group',model:'group/g',order:[b,a],tries:[],left:[]};
-  assert.deepEqual(stageSeats([route]).map(e=>e.key),[a,b].map(w=>w.id+'\0'+w.model));
+  assert.deepEqual(stageSeats([route]).map(e=>e.candidate),[a,b]);
   assert.ok(stageSeats([route,{...route,id:2}]).every(e=>e.route.id===2));
   const pool=Array.from({length:3},(_,i)=>make('p'+i,'codex','gpt',{via:['nested'],rank:i+1}));
   const entries=stageSeats([{...route,order:pool}]);
@@ -235,23 +235,28 @@ test('simultaneous routes retain separate route headings and only held-out seats
   const group={id:2,provider:'group',model:'group/auto',group:{id:'auto',name:'Auto',routing:'',members:['deepseek/chat']},order:[b],tries:[],left:[{...b,id:'c',capped:1},{...b,id:'d',held:true,capped:1}]};
   const entries=stageSeats([direct,group]),tree=stageTree(entries);
   assert.deepEqual(tree.filter(n=>n.type==='header').map(n=>n.name),['Codex','Auto']);
-  assert.equal(entries.length,3);assert.equal(tree.find(n=>n.key==='b\0chat').depth,1);
+  assert.equal(entries.length,3);assert.equal(tree.find(n=>n.candidate?.id==='b').depth,1);
   assert.equal(tree[0].seats[0].candidate.id,'a');
   assert.equal(tree.find(n=>n.name==='Auto').seats.length,2);
   assert.equal(tree.find(n=>n.name==='Auto').mode,'');
 });
 
-test('shared seats keep their first route owner and latest account metadata',async()=>{
+test('shared seats keep independent metadata and targets under every route heading',async()=>{
   const {stageSeats,stageTree}=await import('../plugins/magpie-routes/model.mjs');
   const seat=id=>({id,kind:'account',provider:'codex',name:'Codex',model:'gpt-5',who:id});
   const a={id:1,group:{id:'a',name:'Team A'},order:['x','y'].map(seat),tries:[]};
   const b={id:2,group:{id:'b',name:'Team B'},order:['x','z'].map(seat),tries:[]};
   b.order[0].usedPercent=73;
   const entries=stageSeats([a,b]);
-  assert.deepEqual(entries.map(e=>[e.candidate.id,e.route.group.id]),[['x','a'],['y','a'],['z','b']]);
-  assert.equal(entries[0].candidate.usedPercent,73);
-  assert.deepEqual(stageTree(entries).filter(n=>n.depth===0).map(n=>[n.name,n.seats.map(e=>e.candidate.id)]),[['Team A',['x','y']],['Team B',['z']]]);
-  assert.deepEqual(stageSeats([b,a]).map(e=>[e.candidate.id,e.route.group.id]),[['x','b'],['z','b'],['y','a']]);
+  assert.deepEqual(entries.map(e=>[e.candidate.id,e.route.group.id]),[['x','a'],['y','a'],['x','b'],['z','b']]);
+  assert.equal(entries[0].candidate.usedPercent,undefined);
+  assert.equal(entries[2].candidate.usedPercent,73);
+  assert.notEqual(entries[0].key,entries[2].key);
+  const same=stageSeats([a,{...b,order:a.order}]);
+  assert.equal(same.length,4);
+  assert.equal(new Set(same.map(entry=>entry.key)).size,4);
+  assert.deepEqual(stageTree(entries).filter(n=>n.depth===0).map(n=>[n.name,n.seats.map(e=>e.candidate.id)]),[['Team A',['x','y']],['Team B',['x','z']]]);
+  assert.deepEqual(stageSeats([b,a]).map(e=>[e.candidate.id,e.route.group.id]),[['x','b'],['z','b'],['x','a'],['y','a']]);
 });
 
 test('stage row words consume safe live counters, intent, wallet and restriction metadata', async () => {
@@ -288,4 +293,43 @@ test('account pools fold independently across routing groups and nested paths',a
     expanded.set(pools[1].persistKey,false);expanded.set(pools[0].persistKey,true);
     assert.deepEqual(stageTree(entries,expanded).filter(n=>n.poolKind).map(p=>p.open),[true,false]);
   }
+});
+
+test('refused requests with null slices do not discard the rest of the trace', () => {
+  const refused={id:1,done:true,status:403,order:null,tries:null};
+  const data=gateway.trace({object:'trace',seq:2,pid:1,ids:[1,2],totals:{},routes:[refused,{id:2,order:[],tries:[]}]});
+  assert.deepEqual(data.routes.map(r=>[r.id,r.order,r.tries]),[[1,[],[]],[2,[],[]]]);
+  assert.throws(()=>gateway.route({...refused,order:'wrong'}));
+});
+
+test('stage member order respects account pins and nested paths without publishing stable IDs', async()=>{
+  const {stageSeats}=await import('../plugins/magpie-routes/model.mjs');
+  const seat=(id,via)=>({id,provider:'p',model:'m',fixed:'high',kind:'account',accountId:'secret-'+id,via:[via]});
+  const group={id:'g',members:['p/m:high#SECRET-Z','p/m:high','p/m:high'],via:['inner','second','inner'],fast:['p/m:high#secret-z']};
+  const row=gateway.route({id:1,group,order:[seat('a','inner'),seat('b','second'),seat('z','inner')],tries:[]});
+  assert.deepEqual(stageSeats([row]).map(s=>s.candidate.id),['z','b','a']);
+  assert.doesNotMatch(JSON.stringify(row),/secret-/i);
+});
+
+test('live and measured reply speed are independent of the quota line',async()=>{
+  const {candidateState}=await import('../plugins/magpie-routes/model.mjs');
+  const {seatDetails}=await import('../plugins/magpie-routes/story.mjs');
+  const {liveSpeed,decodeOf}=await import('../plugins/magpie-routes/requests.mjs');
+  const raw={id:1,agent:'codex',bytes:2200,liveMs:4000,estTok:480,
+    order:[{id:'x',kind:'account',known:true,used:42,usedWindow:'5 hours'}],tries:[{id:'x',done:false}]};
+  const project=r=>gateway.route(r);
+  const details=(r,id=1)=>seatDetails(r.order[0],r,candidateState(r.order[0],r),id);
+  const route=project(raw), live=details(route);
+  assert.match(live.note,/5h 42% used/);assert.match(live.progress,/≈ 120 tok\/s/);
+  assert.doesNotMatch(details(route,2).progress,/tok\/s/);
+  assert.equal(liveSpeed({...route,liveMs:1999}),'');
+  assert.equal(liveSpeed({...route,estTok:40001}),'');
+  assert.equal(liveSpeed({...route,liveMs:undefined}),'');
+  assert.doesNotMatch(details(project({...raw,order:[{id:'x',kind:'account',known:true}]})).note,/NaN|0%/);
+  const done=project({...raw,done:true,status:200,ms:4500,out:800,reasoning:350,ttft:1100,firstText:3000,firstReasoning:500,flow:1500,tries:[{id:'x',done:true,status:200}]});
+  assert.deepEqual(decodeOf(done),{n:800,w:4000});
+  assert.match(details(done).progress,/answered this request · 200 tok\/s/);
+  assert.deepEqual(decodeOf({...done,firstReasoning:0}),{n:450,w:1500});
+  assert.equal(decodeOf({...done,reasoning:900}),null);
+  assert.equal(liveSpeed(done),'');
 });

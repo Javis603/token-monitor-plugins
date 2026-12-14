@@ -4,7 +4,7 @@ import {agentName,routeSucceeded,tried,requestKey,seatKey} from './model.mjs';
 import {hitPct,fmtCost,countFormat,fmtN} from './formats.mjs';
 import {took} from './timing.mjs';
 import {sourceWords} from './routing-words.mjs';
-import {requestMetrics,groupRequests,promptTotals,decodeOf,liveLabel,cardFor,cardMatch,purposeOf,purposeName,requestPurpose,sortRequests} from './requests.mjs';
+import {quotaText,noShare,shortWindow,requestMetrics,groupRequests,promptTotals,decodeOf,liveLabel,cardFor,cardMatch,purposeOf,purposeName,requestPurpose,sortRequests} from './requests.mjs';
 
 // The Requests and Accounts-and-keys blocks of Magpie's routing page
 // (internal/gui/assets/plugins/routing/client.js renderHist/renderActs/reqRow,
@@ -40,7 +40,6 @@ function dayName(day){
   return x.toDateString()===n.toDateString()?t('today'):x.toDateString()===y.toDateString()?t('yesterday')
     :x.toLocaleDateString(locale(),{month:'short',day:'numeric',weekday:'short'});
 }
-const shortWindow=name=>{const m=/^(\d+)\s*(minute|hour|day|week|month)s?$/i.exec(name||'');return m?m[1]+{minute:'m',hour:'h',day:'d',week:'w',month:'mo'}[m[2].toLowerCase()]:t(name);};
 const chw=s=>[...String(s)].reduce((n,c)=>n+(c.charCodeAt(0)>0x2e7f?2:1),0);
 const accountKey=w=>w.kind==='account'&&w.who?JSON.stringify(w.plan&&String(w.plan).trim()?[w.provider,w.who.trim().toLowerCase(),String(w.plan).trim().toLowerCase()]:[w.provider,w.who.trim().toLowerCase()]):w.id;
 const tryOk=tr=>tr.status<400&&!tr.fail;
@@ -329,16 +328,6 @@ export function createRequests(ctx,actions,sessionNumbers,hueOf=()=>'currentColo
   const quota=(w,used,left,vars)=>w.balance!=null?t(left,{n:balText(w),...vars}):(w.usedWindow?shortWindow(w.usedWindow)+' ':'')+(w.limit>0?countFormat.format(w.amount||0)+' / '+countFormat.format(w.limit)+' '+t(w.unit||'')+' · ':'')+t(used,{n:pct(w.usedPercent||0),...vars});
   const PLAN_NAMES={self_serve_business_prolite:'Business',self_serve_business_usage_based:'Business',free_workspace:'Free',ent26:'Enterprise',prolite:'Pro Lite',promax:'Pro Max'};
   const planName=p=>p&&(PLAN_NAMES[p]||(/^enterprise_cbp_/.test(p)?'Enterprise':p));
-  const noShare=x=>!!x.text||x.used==null||x.balance!=null;
-  const quotaText=x=>{
-    if(x.unlimited)return t('Unlimited');
-    if(x.balance!=null)return t('{n} left',{n:(countFormat.format(x.balance)+' '+t(x.unit||'')).trim()});
-    if(x.text&&x.used>=100)return t('In use');
-    if(noShare(x))return t(x.display||'No allowance reported');
-    const n=Math.max(0,Math.min(100,x.used));
-    const pctText=t('{n} used',{n:(Number.isInteger(n)?n:n.toFixed(1))+'%'});
-    return x.limit>0?countFormat.format(x.amount||0)+' / '+countFormat.format(x.limit)+' '+t(x.unit||'')+' · '+pctText:pctText;
-  };
   const familyWindows=ws=>{
     if(!ws?.some(w=>w.family))return ws;
     const fams=new Map();for(const w of ws){const k=w.family?'f:'+w.family:'w:'+fams.size;if(!fams.has(k))fams.set(k,[]);fams.get(k).push(w);}
