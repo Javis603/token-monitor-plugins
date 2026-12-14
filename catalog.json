@@ -30,6 +30,26 @@
       },
       "versions": [
         {
+          "version": "0.1.4",
+          "changelog": {
+            "en": "Shared accounts now appear in each routing group, in the order of its pinned and nested members. See reply speed and progress below the account’s allowance, with model-specific windows in the stage tooltip. Requests rejected before routing no longer interrupt live updates. History includes numbered day files.",
+            "zh-CN": "共享账号会分别列在各个路由组中，并按绑定账号和嵌套成员的顺序排列。账号额度下方显示回复速度和进度，悬停在节点上可查看适用于该模型的额度周期。路由前被拒绝的请求不再中断实时更新，历史记录也会读取同一天的编号分片。",
+            "zh-TW": "共用帳號會分別列在各路由群組，並依固定帳號及巢狀成員的順序排列。帳號額度下方顯示回覆速度和進度，滑鼠移至節點可查看適用於該模型的額度時段。路由前被拒絕的請求不再中斷即時更新，歷史記錄也會讀取同一天的編號分檔。",
+            "ko": "공유 계정이 각 라우팅 그룹에 고정 계정과 하위 그룹 순서대로 표시됩니다. 계정 한도 아래에서 응답 속도와 진행 상황을, 툴팁에서 모델에 적용되는 한도 기간을 확인할 수 있습니다. 라우팅 전에 거절된 요청이 실시간 업데이트를 중단시키지 않으며, 같은 날의 번호가 매겨진 분할 파일도 기록에 포함됩니다.",
+            "ja": "複数のルーティンググループで共有するアカウントを、固定アカウントと入れ子のメンバーの順に各グループに表示します。利用枠の下に応答速度と進捗を表示し、ツールチップでモデル別の利用枠を確認できます。ルーティング前に拒否されたリクエストで更新が止まる問題を修正し、日別の連番ファイルも履歴に含めました。",
+            "pt-BR": "As contas compartilhadas aparecem em cada grupo de roteamento na ordem dos membros fixados e aninhados. A velocidade e o progresso da resposta aparecem abaixo da cota, e a dica mostra os períodos de cota aplicáveis ao modelo. Solicitações recusadas antes do roteamento não interrompem mais as atualizações ao vivo. O histórico inclui os arquivos numerados de cada dia."
+          },
+          "engines": {
+            "tokenMonitor": ">=0.81.0"
+          },
+          "url": "https://raw.githubusercontent.com/Javis603/token-monitor-plugins/dist/magpie-routes-0.1.4.tmplugin",
+          "sha256": "40420ae2b97c574ad4508fdd84d7cfbd4ccea67bae5aac98259f38ce8f57c1d9",
+          "types": [
+            "widget",
+            "page"
+          ]
+        },
+        {
           "version": "0.1.3",
           "changelog": {
             "en": "Rebuild the main page's Requests and Accounts-and-keys blocks from Magpie's own routing page, and follow Magpie's route stage more closely. Requests sit in a bounded, scrolling card with day pills, a By request/session/key bar, purpose and metrics menus and compact rows (time, agent, model, who answered, numbers, service-tier and TUI tags). Accounts and keys follow Magpie's provider groups, status dots, folds and Show-more list, with one line per allowance window and the reason when an allowance cannot be read. The route story shows Magpie's masking badge, failed steps use its cross mark, session blocks use its layout, and an account that Magpie rests is drawn resting, with no live wire. The stage, caption and context stay flat on the page; the context card, request list and account list are the only cards. The page no longer has an agent filter, which Magpie does not have; the Notch keeps its own. Long histories draw as you scroll, and sorting and paging controls are gone with them.",
