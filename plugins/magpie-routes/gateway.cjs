@@ -77,10 +77,45 @@ function affinity(raw) {
   if (result && object(raw.main)) result.main = fields(raw.main, ['id','kind','name','who']);
   return result;
 }
+// A group may pin the same model to different accounts. Resolve the stable
+// identifier here; the stage and story need the member position, not the pin.
+function groupProjection(raw) {
+  const group = fields(raw, ['name','routing','affinity','id','ref'], [], ['auto','sink'], ['members','via','fast']);
+  const pins = new Map();
+  const trimPin = (member, index) => {
+    const pinned = !member.startsWith('group/') && /^(.+)#([^#/]+)$/.exec(member);
+    if (!pinned) return member;
+    if (index != null) pins.set(index, pinned[2].trim().toLowerCase());
+    return pinned[1];
+  };
+  if (group?.members) group.members = group.members.map(trimPin);
+  if (group?.fast) group.fast = group.fast.map(member => trimPin(member));
+  function project(item) {
+    if (!object(item)) throw new Error('Magpie 路由格式無效。');
+    const row = candidate(item);
+    if (pins.size) {
+      const id = text(item.accountId).toLowerCase();
+      const model = row.provider + '/' + row.model + (row.fixed ? ':' + row.fixed : '');
+      const via = (row.via || []).join('>');
+      const matches = (name,i) => name === model && (!pins.has(i) || pins.get(i) === id);
+      const exact = (name,i) => matches(name,i) && pins.has(i);
+      const position = test => {
+        const at = group.members.findIndex((name,i) => test(name,i) && (group.via?.[i] || '') === via);
+        return at < 0 ? group.members.findIndex(test) : at;
+      };
+      const pinned = position(exact);
+      const index = pinned < 0 ? position(matches) : pinned;
+      if (index >= 0) row.memberIndex = index;
+    }
+    return row;
+  }
+  return {group, project};
+}
 function candidate(item) {
   return {
     ...fields(item, ['id','provider','name','who','model','plan','routing','kind','fixed','icon','usedRenews','due','dueBy','sunk','speaks','restarts','agent','unit','lapse','preset','expires','heldBy','noURL','usedWindow'],
       ['rank','pace','fit','tokens','lateTtft','lateTps','window','capped','amount','limit','balance','unreached','reserve'], ['turn','held','barred','fallback','aside','known','free','learns','noCredits','credits','unlisted','fast','shared','weekLow','useFirst','creditsLast','heldOwn'], ['renews','via','soon']),
+    ...(item.known && !Number.isFinite(item.used) && !Number.isFinite(item.balance) ? {known:false} : {}),
     usedPercent: number(item.used), rest: rest(item.rest),
     price: fields(item.price, [], ['input','output'], ['peak'])
   };
@@ -99,7 +134,9 @@ function sessionKey(raw) {
   return key ? createHash('sha256').update(raw.agent + '\0' + key).digest('hex') : '';
 }
 function route(raw) {
-  if (!object(raw) || !Number.isSafeInteger(raw.id) || !Array.isArray(raw.order) || !Array.isArray(raw.tries)) throw new Error('Magpie 路由格式無效。');
+  // Magpie sends null Go slices for requests refused before a seat is weighed.
+  if (!object(raw) || !Number.isSafeInteger(raw.id) || !(raw.order === null || Array.isArray(raw.order)) || !(raw.tries === null || Array.isArray(raw.tries))) throw new Error('Magpie 路由格式無效。');
+  const {group, project} = groupProjection(raw.group);
   // Publish only display metadata. Prompt bodies, raw sessions and credentials
   // never enter the renderer or this plugin's storage.
   return {
@@ -110,10 +147,10 @@ function route(raw) {
     moved: fields(raw.moved, ['to','why']),
     effort: text(raw.effort), kind: text(raw.kind), done: raw.done === true, status: number(raw.status), error: text(raw.error),
     phase: text(raw.phase), served: text(raw.served), ms: number(raw.ms), tokens: number(raw.tokens), out: number(raw.out),
-    ...fields(raw, [], ['bytes','contentAt','estTok','masking','ttft','firstText','flow','firstReasoning','reasoning'], ['reasoningHidden']),
+    ...fields(raw, [], ['bytes','contentAt','estTok','liveMs','masking','ttft','firstText','flow','firstReasoning','reasoning'], ['reasoningHidden']),
     usage: Array.isArray(raw.usage) ? raw.usage.slice(0,128).map(item=>fields(item, ['provider','model'], ['in','out','cache_read','cache_write','reasoning','credits'], ['cache_unknown'])) : [],
     affinity: affinity(raw.affinity),
-    group: raw.group ? {...fields(raw.group, ['name','routing','affinity','id','ref'], [], ['auto','sink'], ['members','via','fast']),
+    group: group ? {...group,
       subs: Array.isArray(raw.group.subs) ? raw.group.subs.filter(object).slice(0,128).map(s=>fields(s,['id','ref','name','routing','in'],['rules'])) : [],
       paused: Array.isArray(raw.group.paused) ? raw.group.paused.filter(object).slice(0,128).map(p=>fields(p,['member','group','folder'],['rule'],['byFolder'],['when'])) : []} : null,
     for: fields(raw.for,['agent','model','instead','why','missing'],[],['mcp','picked','notSearched','nothingFound','unknown']),
@@ -121,9 +158,9 @@ function route(raw) {
     rule: rule(raw.rule), nested: Array.isArray(raw.nested) ? raw.nested.slice(0,32).map(item => ({ group: text(item.group), name: text(item.name), rule: rule(item.rule) })) : [],
     masked: object(raw.masked) ? {n: number(raw.masked.n), warned: number(raw.masked.warned), kinds: object(raw.masked.kinds) ? Object.fromEntries(Object.entries(raw.masked.kinds).filter(([k,v])=>typeof v==='number'&&/^[A-Z_]{1,24}$/.test(k)).slice(0,32).map(([k,v])=>[k,number(v)])) : {}} : null,
     sealedTask: raw.sealedTask === true, leadAccount: text(raw.leadAccount), compaction: text(raw.compaction),
-    left: Array.isArray(raw.left) ? raw.left.slice(0,128).map(candidate) : [],
-    order: raw.order.slice(0, 128).map(candidate),
-    tries: raw.tries.slice(0, 128).map(item => ({
+    left: Array.isArray(raw.left) ? raw.left.slice(0,128).map(project) : [],
+    order: (raw.order || []).slice(0, 128).map(project),
+    tries: (raw.tries || []).slice(0, 128).map(item => ({
       id: text(item.id), model: text(item.model), effort: text(item.effort), done: item.done === true,
       status: number(item.status), ms: number(item.ms), fail: text(item.fail), error: text(item.error), served: text(item.served), rest: rest(item.rest),
       ...fields(item, ['start','fixed','ruleEffort','upstream','pin','sentBy','mappedFrom','tier','tierServed','entry','entryWhy'], ['again','replan','patience','ttft','firstText','flow','firstReasoning','queued'], ['picked','gone','earlier','credits','reasoningHidden','swapped','routed','kept','fast']),
@@ -149,8 +186,8 @@ function concurrency(raw) {
 function cards(raw) {
   if(!object(raw)||!Array.isArray(raw.data))throw new Error('Invalid Magpie allowance cards.');
   return raw.data.filter(object).slice(0,256).map(card=>({
-    ...fields(card,['provider','name','icon','plan','user','kind','balance','error','readAt','asOf','from'],[],['readDeferred']),
-    windows:Array.isArray(card.windows)?card.windows.filter(object).slice(0,64).map(w=>fields(w,['name','resetsAt','display','unit','runsOutAt','spentSince','family','pool'],['used','amount','limit','balance','runsOut','spent'],['unlimited','text','credits','capped'])):[]
+    ...fields(card,['provider','name','icon','plan','user','kind','balance','error','readAt','asOf','from'],[],['readDeferred'],['models']),
+    windows:Array.isArray(card.windows)?card.windows.filter(object).slice(0,64).map(w=>fields(w,['name','resetsAt','display','unit','runsOutAt','spentSince','family','pool'],['used','amount','limit','balance','runsOut','spent'],['unlimited','text','credits','capped'],['forModels'])):[]
   }));
 }
 module.exports = { detectPort, readJSON, trace, route, concurrency, configDirectory, cards };

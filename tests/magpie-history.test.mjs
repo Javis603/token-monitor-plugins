@@ -232,3 +232,35 @@ test('only historical agent-canceled 499s regain legacy cancellation metadata',a
   }
   assert.notEqual(gateway.route(canceled).canceled,true);
 });
+
+test('numbered rotations include late writes once while both plain and gzip files exist',async t=>{
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'magpie-rotated-'));t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));
+  const day='2026-11-10', history=createHistory(dir,undefined,()=>new Date(day+'T12:00:00'));
+  const line=i=>JSON.stringify(raw(i,{order:[{id:'a',provider:'p',model:'m'}],tries:[{id:'a',done:true,status:200}]}))+'\n';
+  const write=(suffix,data)=>fs.writeFileSync(path.join(dir,day+suffix),data);
+  write('.jsonl',line(1));write('.1.jsonl',line(3));write('.1.jsonl.gz',zlib.gzipSync(line(2)+line(3)));
+  write('.10.jsonl.gz',zlib.gzipSync(line(4)));write('.bad.jsonl',line(5));write('.2.jsonl.gz.tmp',line(6));
+  const check=async n=>{
+    const got=await history(day);
+    assert.deepEqual(got.routes.map(r=>r.id),Array.from({length:n},(_,i)=>i+1));
+    assert.equal(got.days[0].requests,n);assert.equal(got.tallies[0].tried,n);
+  };
+  await check(4);await check(4);write('.1.jsonl',line(3)+line(5));await check(5);
+  write('.1.jsonl.gz',zlib.gzipSync(line(2)+line(3)+line(5)));fs.unlinkSync(path.join(dir,day+'.1.jsonl'));await check(5);
+});
+
+test('local quota cards without kind match by plan; only the stage filters model windows',async()=>{
+  const {cardMatch,seatCard,quotaText}=await import('../plugins/magpie-routes/requests.mjs');
+  assert.equal(quotaText({name:'Weekly'}),'No allowance reported');
+  assert.equal(quotaText({name:'Monthly',unlimited:true}),'Unlimited');
+  const item={provider:'p',user:'One',models:['a','b'],windows:[{name:'Day',forModels:['a']},{name:'Week'}]};
+  const cards=gateway.cards({data:[{...item,plan:'Pro'},{...item,plan:'Plus'},{...item,from:'remote'}]});
+  const seat={kind:'account',provider:'p',who:'One',model:'B',plan:'Plus'};
+  assert.equal(cardMatch(seat,cards),cards[1]);
+  assert.deepEqual(seatCard(seat,cards).windows.map(w=>w.name),['Week']);
+  assert.equal(cardMatch(seat,cards).windows.length,2);
+  assert.equal(seatCard({...seat,model:'unknown'},cards).windows.length,2);
+  assert.equal(cardMatch({...seat,plan:''},cards),null);
+  assert.equal(cardMatch({...seat,kind:'key',who:'one'},cards.slice(0,1)),null);
+  assert.equal(cardMatch({...seat,kind:'key'},cards.slice(0,1)),cards[0]);
+});

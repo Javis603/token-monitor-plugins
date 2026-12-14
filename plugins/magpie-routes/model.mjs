@@ -76,9 +76,11 @@ export function stagedRoutes(routes, current, follow, now = Date.now(), playing 
 // route, then member order and rank. Alphabetical provider order loses the
 // group's configured failover order.
 export const routeWay = route => JSON.stringify([route.group ? 'group' : 'provider', route.group?.id || route.provider]);
+// A shared member needs a distinct row (and flight destination) per way.
+export const seatRow = (route, candidate) => JSON.stringify([routeWay(route), seatKey(candidate)]);
 export function stageSeats(routes) {
   const latest = new Map();
-  for (const route of routes) latest.set(route.order.map(seatKey).sort().join('\n'), route);
+  for (const route of routes) latest.set(JSON.stringify([routeWay(route), route.order.map(seatKey).sort()]), route);
   const ways = new Map();
   for (const route of latest.values()) {
     const way = routeWay(route);
@@ -89,25 +91,31 @@ export function stageSeats(routes) {
   for (const group of ways.values()) for (const route of group) {
     const members = route.group?.members || [], on = new Set(route.order.map(seatKey));
     const key = candidate => {
-      let member = members.indexOf(candidate.provider + '/' + candidate.model + (candidate.fixed ? ':' + candidate.fixed : ''));
-      if (member < 0) member = members.findIndex(id => id.startsWith(candidate.provider + '/'));
+      const via = (candidate.via || []).join('>');
+      const position = matches => {
+        const index = members.findIndex((id,i) => matches(id) && (route.group.via?.[i] || '') === via);
+        return index < 0 ? members.findIndex(matches) : index;
+      };
+      const model = candidate.provider + '/' + candidate.model + (candidate.fixed ? ':' + candidate.fixed : '');
+      let member = candidate.memberIndex ?? position(id => id === model);
+      if (member < 0) member = position(id => id.startsWith(candidate.provider + '/'));
       return [candidate.fallback ? 1 : 0, member < 0 ? members.length : member, candidate.name || candidate.provider || '', candidate.aside ? 1 : 0, candidate.rank || 0, candidate.who || '', candidate.id];
     };
     const entries = [...route.order, ...(route.left || []).filter(row => !on.has(seatKey(row)) && !row.held && (row.capped || row.noCredits || row.window))];
+    const positions = new Map(entries.map(entry => [entry, key(entry)]));
     entries.sort((a,b) => {
-      const x = key(a), y = key(b);
+      const x = positions.get(a), y = positions.get(b);
       for (let i=0;i<x.length;i++) if (x[i] !== y[i]) return typeof x[i] === 'number' ? x[i]-y[i] : x[i].localeCompare(y[i]);
       return 0;
     });
     for (const candidate of entries) {
-      const key=seatKey(candidate);
+      const key=seatRow(route,candidate);
       if(!seats.has(key))seats.set(key,{key,candidate,route});
     }
   }
-  // Upstream wayAt keeps the first owner; wOf independently takes the latest
-  // account metadata. A shared seat must not move to another route heading.
+  // A later request refreshes only the metadata under its own heading.
   for(const route of routes)for(const candidate of [...route.order,...(route.left||[])]){
-    const entry=seats.get(seatKey(candidate));if(entry)entry.candidate=candidate;
+    const entry=seats.get(seatRow(route,candidate));if(entry){entry.candidate=candidate;entry.route=route;}
   }
   return [...seats.values()];
 }

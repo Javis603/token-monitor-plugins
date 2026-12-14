@@ -379,6 +379,7 @@
 .rr-page .rr-seat-name { flex:0 1 auto; }
 .rr-page .rr-seat-note { min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; text-align:right; overflow-wrap:normal; }
 .rr-page .rr-seat-body > .rr-bar { grid-column:1 / -1; }
+.rr-page .rr-seat-progress { grid-column:1 / -1; min-width:0; color:var(--rr-ink); font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
 .rr-page .rr-seats.rr-seats-stacked .rr-seat-body { grid-template-columns:minmax(0,1fr); }
 .rr-page .rr-seats.rr-seats-stacked .rr-seat-note { white-space:normal; overflow-wrap:anywhere; text-align:left; }
 

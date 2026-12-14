@@ -2,6 +2,7 @@ import {hitPct,fmtCost,countFormat} from './formats.mjs';
 import {t,locale} from './i18n.mjs';
 // Adapted from yetone/magpie 9c39edb92cab08eae43602f6a839baa4fc892b95 (MIT). See SOURCE-NOTICE.md.
 import {agentName,tried,seatKey} from './model.mjs';
+import {decodeOf,liveSpeed,requestMetrics,shortWindow} from './requests.mjs';
 import {took,timeSaid} from './timing.mjs';
 export const routingText=t;
 const now=()=>Date.now(),intlLang=locale,ctxShort=n=>n>=1000?Math.round(n/1000)+'k':String(n);
@@ -51,20 +52,6 @@ function clock(s) {
     const hm = HM.format(d);
     return d.toDateString() === n.toDateString() ? hm : WD.format(d) + " " + hm;
   }
-
-function decodeOf(r, ms, ttft, firstText, flow = r.flow, firstReasoning = r.firstReasoning, reasoningHidden = r.reasoningHidden) {
-    if (reasoningHidden && !(firstText > 0)) return null;
-    const think = reasoningOf(r), visible = think > 0 && !(firstText > 0) && firstReasoning >= ttft && flow > 0 && think <= r.out;
-    const n = think > 0 && !visible ? r.out - think : r.out, from = visible ? firstReasoning : think > 0 ? firstText : ttft;
-    const w = ms - from;
-    if (!(n > 0 && ttft > 0 && from > 0 && w >= 100 && n * 1000 <= 10000 * w)) return null;
-    if (flow > 0 && flow * 4 < w) return null;
-    if (w < 1000 && from > 4 * w) return null;
-    if (think > 0 && firstText > 0 && n * (firstText - ttft) > 20 * think * w) return null;
-    return { n, w };
-  }
-
-const reasoningOf = (r) => r.reasoning ?? (r.usage?.length ? r.usage[r.usage.length - 1].reasoning || 0 : 0);
 
 const speedOf = (r, ms = r.ms, ttft = r.ttft, firstText = r.firstText, flow = r.flow, firstReasoning = r.firstReasoning, reasoningHidden = r.reasoningHidden) => {
     const d = decodeOf(r, ms, ttft, firstText, flow, firstReasoning, reasoningHidden);
@@ -1103,28 +1090,35 @@ const MESSAGE_OPS = { contains: "has the words", excludes: "doesn't have the wor
 const tiered = w => !w.routing || w.routing === 'pace';
 const usedRenews = w => known0(w.usedRenews) ? at(w.usedRenews) : (w.renews||[]).length===1 ? renews(w)[0] : 0;
 const quota = (w,used,left,vars={}) => w.balance != null ? t(left,{n:balText(w),...vars})
-  : (w.limit>0 ? `${countFormat.format(w.amount)} / ${countFormat.format(w.limit)} ${t(w.unit||'')}`.trim()+' · ' : '')+t(used,{n:pct(w.used),...vars});
-function stageNote(w,state,currentId) {
+  : (w.usedWindow?shortWindow(w.usedWindow)+' ':'')+(w.limit>0 ? `${countFormat.format(w.amount||0)} / ${countFormat.format(w.limit)} ${t(w.unit||'')}`.trim()+' · ' : '')+t(used,{n:pct(w.used),...vars});
+function stageNote(w,state,currentId,manyAgents) {
   const r=route,n=now(),smart=r.order[0]&&seatKey(w)===seatKey(r.order[0])&&smartFor(r),said=smart?t('picked for “{intent}”',{intent:smart}):'';
-  let s,b;
+  let s,b,progress='';
   if(w.unlisted) s=unlistedWord(w);
   else if(state.until) {const rest=state.rest||w.rest;s=failWord(rest.why||rest.kind,rest)+' · '+restWhen(rest);}
   else if(w.window) s=t('request longer than its {n} window · passed over',{n:ctxShort(w.window)});
   else if(state.tone==='working') {
     const live=[];
     if(r.id===currentId&&!r.done&&r.bytes){
+      const speed=liveSpeed(r);
+      if(speed)live.push(speed);
       live.push(r.bytes>=1048576?(r.bytes/1048576).toFixed(1)+' MiB':r.bytes>=1024?(r.bytes/1024).toFixed(1)+' KiB':Math.round(r.bytes)+' B');
       if(r.estTok)live.push(t('≈ {n} tokens',{n:tokens(r.estTok)}));
       if(r.contentAt)live.push(t('{d} ago',{d:dur(Math.max(0,n-r.contentAt))}));
     }
     const hushed=live.length&&r.contentAt&&n-r.contentAt>=15000;
-    s=hushed?live.join(' · '):t(r.id!==currentId?'answering another request…':'answering…')+(said?' · '+said:'')+(live.length?' · '+live.join(' · '):'');
+    progress=hushed?live.join(' · '):t(r.id!==currentId&&!manyAgents?'answering another request…':'answering…')+(said?' · '+said:'')+(live.length?' · '+live.join(' · '):'');
   }
-  else if(state.tone==='done'&&state.selected) s=t('answered this request')+(said?' · '+said:'');
+  else if(state.tone==='done'&&state.selected) {
+    const ok=r.tries.find(tr=>tr.done && tr.status<400 && !tr.fail);
+    const speed=ok && seatKey(tried(r,ok))===seatKey(w) ? (r.done?requestMetrics(r).speed.value:liveSpeed(r)) : '';
+    progress=[manyAgents?t('answered {agent}',{agent:agentName(r.agent)}):t('answered this request'),said,speed].filter(Boolean).join(' · ');
+  }
   else if(state.tone==='failed'||state.tone==='resting'||state.label===t('Canceled')) s=state.label;
-  else if(w.noURL) s=t('key set to {api} only, no {api} URL · sent on the others',{api:API[w.noURL]||w.noURL});
+  if(s) return {note:s,progress};
+  if(w.noURL) s=t('key set to {api} only, no {api} URL · sent on the others',{api:API[w.noURL]||w.noURL});
   else if(w.reserve) s=t('in reserve · {n} at once',{n:w.reserve});
-  else if(said) s=said;
+  else if(!progress&&said) s=said;
   else if(w.free) s=t('free · costs nothing');
   else if(w.known){
     const soon=usedRenews(w);
@@ -1137,9 +1131,9 @@ function stageNote(w,state,currentId) {
       :b==='expires'&&soon?quota(w,'{n} used · renews in {d} · one whose credits expire sooner goes first','{n} left · renews in {d} · one whose credits expire sooner goes first',{d:dur(soon-n)})
       :quota(w,'{n} used','{n} left');
   }
-  else s=w.kind==='account'?t("what's left not known yet"):w.routing==='usage'?t('{n} tokens lately',{n:tokens(w.tokens||0)}):state.label;
+  else s=w.kind==='account'?t("what's left not known yet"):w.routing==='usage'?t('{n} tokens lately',{n:tokens(w.tokens||0)}):progress?'':state.label;
   if(!state.until&&!w.unlisted&&w.known&&!w.free){const soon=usedRenews(w),renew=soon>n?t('renews in {d}',{d:dur(soon-n)}):'';if(renew&&!s.includes(renew))s+=' · '+renew;}
-  return s;
+  return {note:s,progress};
 }
  return {stageNote,modeName:mode=>t(modeOf(mode)[0]),items:()=>items(route),outcome:()=>route.done&&route.tries.length?tryWhy(route,route.tries.length-1):affWhy(route,true)||ruleWhy(route,true)||firstWhy(route),description:(mode,isGroup=false)=>t(isGroup&&mode==='order'?GROUP_ORDER:isGroup&&mode==='weight'?GROUP_WEIGHT:modeOf(mode)[1]),rest:(rest,from)=>restWhen(rest,from),failure:failWord};
 }
