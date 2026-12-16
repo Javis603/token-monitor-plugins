@@ -15,6 +15,7 @@ Plugins mantidos pela comunidade para o [Token Monitor](https://github.com/Javis
 | Plugin | Descrição | Versão |
 | --- | --- | --- |
 | [Magpie Routes](plugins/magpie-routes/README.pt-BR.md) | Visualizações locais de roteamento e contexto em tempo real. | `0.1.0` |
+| [Task Speeds & Pure-White Bubble](plugins/custom-task-speed/README.pt-BR.md) | Velocidade de tarefas do Codex e Antigravity, ícone da ferramenta ativa, anel de contexto em tempo real e nomes de subagentes. | `1.2.2` |
 
 ## Instalação
 

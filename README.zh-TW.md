@@ -15,6 +15,7 @@
 | 外掛 | 說明 | 版本 |
 | --- | --- | --- |
 | [Magpie Routes](plugins/magpie-routes/README.zh-TW.md) | 查看本機即時路由與上下文。 | `0.1.0` |
+| [任務速度與純白懸浮球](plugins/custom-task-speed/README.zh-TW.md) | Codex 與 Antigravity 任務平均速度、活躍工具白底圖示、即時上下文環與子代理角色名稱。 | `1.2.2` |
 
 ## 安裝
 

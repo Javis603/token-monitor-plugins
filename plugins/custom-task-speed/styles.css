@@ -1,0 +1,196 @@
+/* Linux <select> dropdown white-on-white contrast fix (scoped to plugin panel) */
+.tm-custom-task-speed-panel select option,
+.tm-custom-task-speed-panel select optgroup {
+  background-color: rgb(var(--panel-rgb, 28, 28, 32));
+  color: var(--text, #ffffff);
+}
+
+/* Custom Task Speeds plugin panel */
+.tm-custom-task-speed-panel {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 6px 10px 10px;
+  min-height: 0;
+  height: 100%;
+  overflow: hidden;
+  color: var(--text, #ffffff);
+}
+
+.tm-custom-task-speed-panel *,
+.tm-custom-task-speed-panel *::before,
+.tm-custom-task-speed-panel *::after {
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+.tm-cts-tabs {
+  display: flex;
+  gap: 4px;
+  border-radius: 10px;
+  padding: 3px;
+  background: rgba(128, 128, 128, 0.14);
+  flex: none;
+}
+
+.tm-cts-tab {
+  flex: 1;
+  border: 0;
+  padding: 8px 4px;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted, #9aa0a6);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.tm-cts-tab.is-active {
+  background: rgba(128, 128, 128, 0.26);
+  color: var(--text, #ffffff);
+}
+
+.tm-cts-select,
+.tm-custom-task-speed-panel .select-control-trigger {
+  width: 100%;
+  max-width: 100%;
+  flex: none;
+}
+
+.tm-cts-select {
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(128, 128, 128, 0.3);
+  background: var(--bg, #18181b);
+  color: var(--text, #ffffff);
+  font: inherit;
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tm-cts-headline {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 0;
+  flex: none;
+}
+
+.tm-cts-headline strong {
+  font-size: 32px;
+  font-weight: 600;
+  letter-spacing: -0.8px;
+}
+
+.tm-cts-sub {
+  font-size: 12px;
+  color: var(--muted, #9aa0a6);
+}
+
+.tm-cts-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  flex: none;
+}
+
+.tm-cts-stat-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 10px 6px;
+  border-radius: 10px;
+  background: rgba(128, 128, 128, 0.12);
+}
+
+.tm-cts-stat-v {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.tm-cts-stat-k {
+  font-size: 11px;
+  color: var(--muted, #9aa0a6);
+}
+
+.tm-cts-note {
+  color: var(--muted, #9aa0a6);
+  font-size: 11px;
+  line-height: 1.5;
+  width: 100%;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  flex: none;
+}
+
+.tm-cts-list {
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  overflow-x: hidden;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+}
+
+.tm-cts-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 6px;
+  border-bottom: 1px solid rgba(128, 128, 128, 0.14);
+  width: 100%;
+}
+
+.tm-cts-row[role="button"] {
+  cursor: pointer;
+}
+
+.tm-cts-row[role="button"]:hover {
+  background: rgba(128, 128, 128, 0.08);
+  border-radius: 6px;
+}
+
+.tm-cts-row-label {
+  flex: 1;
+  min-width: 0;
+}
+
+.tm-cts-row-title {
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.4;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+.tm-cts-row-sub {
+  margin-top: 4px;
+  font-size: 11px;
+  color: var(--muted, #9aa0a6);
+  overflow-wrap: anywhere;
+}
+
+.tm-cts-row-val {
+  flex: none;
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.plugin-content:has(> .tm-ag-subagent-decorator),
+.tm-ag-subagent-decorator {
+  display: none !important;
+}

@@ -15,6 +15,7 @@
 | 플러그인 | 설명 | 버전 |
 | --- | --- | --- |
 | [Magpie Routes](plugins/magpie-routes/README.ko.md) | 로컬 실시간 라우팅과 컨텍스트 보기. | `0.1.0` |
+| [Task Speeds & Pure-White Bubble](plugins/custom-task-speed/README.ko.md) | Codex 및 Antigravity 작업 출력 속도, 활성 도구 아이콘, 실시간 컨텍스트 링 및 서브에이전트 이름. | `1.2.2` |
 
 ## 설치
 

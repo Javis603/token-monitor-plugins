@@ -15,6 +15,7 @@
 | 插件 | 说明 | 状态 |
 | --- | --- | --- |
 | [Magpie Routes](plugins/magpie-routes/README.zh-CN.md) | 查看本机实时路由与上下文。 | `0.1.0` |
+| [任务速度与纯白悬浮球](plugins/custom-task-speed/README.zh-CN.md) | Codex 与 Antigravity 任务平均速度、活跃工具白底图标、实时上下文环与子代理角色名。 | `1.2.2` |
 
 ## 安装
 
