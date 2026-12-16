@@ -1,0 +1,55 @@
+{
+  "tmApi": 1,
+  "id": "ai-clock-bridge",
+  "name": {
+    "en": "AI Clock Bridge",
+    "zh-CN": "AI 时钟桥",
+    "zh-TW": "AI 時鐘橋"
+  },
+  "version": "0.1.0",
+  "description": {
+    "en": "Exports a local duration-weighted AI output estimate for a companion Windows taskbar clock.",
+    "zh-CN": "为配套 Windows 任务栏时钟导出本机、按请求耗时加权的 AI 输出估算。",
+    "zh-TW": "為搭配的 Windows 工作列時鐘匯出本機、依請求耗時加權的 AI 輸出估算。"
+  },
+  "author": "Le0v1n",
+  "homepage": "https://github.com/Javis603/token-monitor-plugins/tree/main/plugins/ai-clock-bridge",
+  "category": "automation",
+  "backend": "backend.cjs",
+  "background": true,
+  "backgroundDescription": {
+    "en": "Queries cached local usage and session projections once per second and writes a small privacy-safe status file. It does not scan logs or use the network.",
+    "zh-CN": "每秒查询本机缓存的 usage 与会话投影，写入小型、无敏感内容的状态文件；不扫描日志，不联网。",
+    "zh-TW": "每秒查詢本機快取的 usage 與工作階段投影，寫入小型、無敏感內容的狀態檔；不掃描日誌，不連網。"
+  },
+  "defaults": {
+    "background": false
+  },
+  "engines": {
+    "tokenMonitor": "=0.109.0"
+  },
+  "identityIcon": "data:image/png;base64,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",
+  "files": [
+    "LICENSE",
+    "THIRD-PARTY-NOTICES.md",
+    "README.md",
+    "README.zh-CN.md",
+    "README.zh-TW.md",
+    "README.ja.md",
+    "README.ko.md",
+    "README.pt-BR.md",
+    "CHANGELOG.md",
+    "CHANGELOG.zh-CN.md",
+    "CHANGELOG.zh-TW.md",
+    "CHANGELOG.ja.md",
+    "CHANGELOG.ko.md",
+    "CHANGELOG.pt-BR.md",
+    "docs/images/taskbar-weighted.png",
+    "assets/identity.png",
+    "backend.cjs",
+    "core.cjs",
+    "windhawk/taskbar-clock-ai-local.wh.cpp",
+    "windhawk/SOURCE-NOTICE.md",
+    "windhawk/LICENSE-GPL-3.0-only.txt"
+  ]
+}

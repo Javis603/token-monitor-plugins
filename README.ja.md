@@ -15,6 +15,7 @@
 | プラグイン | 説明 | バージョン |
 | --- | --- | --- |
 | [Magpie Routes](plugins/magpie-routes/README.ja.md) | ローカルのリアルタイムルーティングとコンテキストを表示。 | `0.1.0` |
+| [AI Clock Bridge](plugins/ai-clock-bridge/README.ja.md) | 対応する Windows タスクバー時計向けのローカル AI 出力推定。 | `0.1.0` |
 
 ## インストール
 

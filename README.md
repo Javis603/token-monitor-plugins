@@ -15,6 +15,7 @@ Community-maintained plugins for [Token Monitor](https://github.com/Javis603/tok
 | Plugin | Description | Version |
 | --- | --- | --- |
 | [Magpie Routes](plugins/magpie-routes/README.md) | Live local routing and context views. | `0.1.0` |
+| [AI Clock Bridge](plugins/ai-clock-bridge/README.md) | Local weighted AI output estimate for a companion Windows taskbar clock. | `0.1.0` |
 
 ## Installation
 

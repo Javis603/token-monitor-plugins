@@ -15,6 +15,7 @@ Plugins mantidos pela comunidade para o [Token Monitor](https://github.com/Javis
 | Plugin | Descrição | Versão |
 | --- | --- | --- |
 | [Magpie Routes](plugins/magpie-routes/README.pt-BR.md) | Visualizações locais de roteamento e contexto em tempo real. | `0.1.0` |
+| [AI Clock Bridge](plugins/ai-clock-bridge/README.pt-BR.md) | Estimativa local de saída de IA para um relógio da barra de tarefas do Windows. | `0.1.0` |
 
 ## Instalação
 
